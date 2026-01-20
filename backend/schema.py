@@ -1,4 +1,5 @@
-from pydantic import BaseModel, constr
+from pydantic import BaseModel
+
 
 class Appointment(BaseModel):
     date: str

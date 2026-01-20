@@ -1,63 +1,81 @@
-# Assistente Virtual com AWS Lex e Vue.js
+# 🦷 Sistema de Agendamento Odontológico (Lex + Python)
 
-Este projeto foi desenvolvido para uma palestra do **Orange Juice**, comunidade de tecnologia da FCamara. O objetivo é demonstrar como integrar o [Amazon Lex](https://docs.aws.amazon.com/lexv2/latest/dg/what-is.html) (serviço de chatbot da AWS) em uma aplicação web moderna usando **Vue.js**.
+Este projeto é uma aplicação de agendamento de consultas que utiliza **Amazon Lex** para processamento de linguagem natural, **FastAPI** como backend de integração e **Vue.js** para a interface do usuário.
 
-## Tecnologias Utilizadas
+## 🚀 Tecnologias Utilizadas
 
-- **Vue.js 3**: Framework JavaScript para construção de interfaces web reativas.
-- **AWS SDK v3**: Utilizamos os pacotes [`@aws-sdk/client-lex-runtime-v2`](https://www.npmjs.com/package/@aws-sdk/client-lex-runtime-v2) e [`@aws-sdk/credential-providers`](https://www.npmjs.com/package/@aws-sdk/credential-providers) para comunicação com o Lex e autenticação via Cognito.
-- **Amazon Cognito**: Gerencia autenticação dos usuários e fornece o *Identity Pool* para credenciais temporárias.
+- **Frontend:** Vue.js 3, AWS SDK (Lex Runtime v2).
+- **Backend:** FastAPI (Python 3.11+), Boto3.
+- **Infraestrutura AWS:**
+- **Amazon Lex:** Interface de conversação (Chatbot).
+- **AWS Lambda:** Fulfillment da intenção do Lex.
+- **DynamoDB:** Persistência dos agendamentos.
+- **Cognito Identity Pool:** Acesso seguro do frontend aos serviços AWS.
 
-## Como configurar e rodar
+## 📂 Estrutura do Projeto
 
-### 1. Criar um Bot no Amazon Lex
-
-- Acesse o console do [Amazon Lex](https://console.aws.amazon.com/lexv2/home).
-- Crie um novo bot, configure intents e treine o bot.
-- Publique o bot e copie o **Bot ID** e o **Bot Alias ID**.
-
-### 2. Criar um Identity Pool no Amazon Cognito
-
-- Acesse o console do [Amazon Cognito](https://console.aws.amazon.com/cognito/home).
-- Crie um novo *Identity Pool* (não precisa de login federado para testes).
-- Copie o **Identity Pool ID** e a região.
-
-### 3. Configurar variáveis de ambiente
-
-Crie ou edite o arquivo `.env` na raiz do projeto:
+```text
+LEX_PYTHON/
+├── backend/               # API FastAPI e Scripts AWS
+│   ├── main.py            # Servidor de integração
+│   ├── lambda_function.py # Código para ser usado no AWS Lambda
+│   └── schema.py          # Modelos de dados (Pydantic)
+├── src/                   # Frontend Vue.js
+│   ├── components/        # Componentes do Chatbot
+│   └── aws.js             # Configuração do cliente AWS SDK
+├── Makefile               # Automação de comandos
+└── requirements.txt       # Dependências Python
 
 ```
-VUE_APP_LEX_BOT_ID=SEU_BOT_ID
-VUE_APP_LEX_BOT_ALIAS_ID=SEU_ALIAS_ID
-VUE_APP_AWS_REGION=sua-regiao
-VUE_APP_IDENTITY_POOL_ID=seu-identity-pool-id
-```
-
-### 4. Instalar dependências
-
-```sh
-npm install
-```
-
-### 5. Rodar o projeto
-
-```sh
-npm run serve
-```
-
-Acesse [http://localhost:8080](http://localhost:8080) para testar o chatbot.
-
-## Estrutura do Projeto
-
-- [`src/App.vue`](src/App.vue): Interface principal do chatbot.
-- [`src/aws-demo.js`](src/aws-demo.js): Configuração do cliente Lex usando variáveis de ambiente.
-- [`src/assets/styles.css`](src/assets/styles.css): Estilos customizados.
-
-## Observações
-
-- O projeto foi pensado para fins educacionais e demonstração.
-- Para produção, recomenda-se configurar permissões e autenticação de forma segura no Cognito.
 
 ---
 
-Qualquer dúvida, entre em contato ou participe da comunidade **Orange Juice**!
+## 🛠️ Configuração e Instalação
+
+### 1. Pré-requisitos
+
+- Node.js (v16+) e Python (3.11+).
+- Conta AWS com permissões para Lex, Lambda e DynamoDB.
+- AWS CLI configurado (`aws configure`).
+
+### 2. Configuração do Banco de Dados (DynamoDB)
+
+Crie a tabela necessária executando o comando abaixo via terminal:
+
+```bash
+aws dynamodb create-table \
+  --table-name Appointments \
+  --attribute-definitions AttributeName=date,AttributeType=S AttributeName=time,AttributeType=S \
+  --key-schema AttributeName=date,KeyType=HASH AttributeName=time,KeyType=RANGE \
+  --billing-mode PAY_PER_REQUEST
+
+```
+
+### 3. Variáveis de Ambiente
+
+Renomeie os arquivos `.env.example` para `.env` no frontend e backend e preencha com suas credenciais:
+
+- `VUE_APP_LEX_BOT_ID`: ID do seu robô no Lex.
+- `VUE_APP_IDENTITY_POOL_ID`: ID do pool de identidades do Cognito.
+- `API_URL`: Endereço onde o seu FastAPI estará rodando.
+
+---
+
+## 💻 Execução
+
+Utilize o `Makefile` para gerenciar o ambiente de forma simplificada:
+
+- **Instalar tudo:** `make install-frontend install-backend`
+- **Rodar Frontend:** `make start-frontend` (Disponível em `localhost:8080`)
+- **Rodar Backend:** `make start-backend` (Disponível em `localhost:8000`)
+- **Rodar Tudo:** `make run-all`
+
+---
+
+## 🧠 Fluxo da Conversa
+
+1. O usuário digita "Quero marcar uma consulta" no frontend.
+2. O **Amazon Lex** identifica a intenção e coleta os slots: `AppointmentType`, `Date` e `Time`.
+3. O código em `lambda_function.py` valida se a data é um domingo ou se o horário está fora do expediente (09h às 18h).
+4. Após a validação, a Lambda faz um `POST` para a API FastAPI.
+5. A API FastAPI salva o registro no **DynamoDB**.
